@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyMemory Tarjimon + TTS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-6">
+  <div class="bg-gray-800 p-6 rounded-2xl w-full max-w-xl shadow-lg space-y-4">
+    <h1 class="text-2xl font-bold text-center">🌐 MyMemory Tarjimon</h1>
+
+    <!-- Til tanlash + almashtirish -->
+    <div class="flex items-center gap-2">
+      <label class="sr-only" for="fromLang">Manba til</label>
+      <select id="fromLang" class="flex-1 p-2 rounded bg-gray-700 outline-none">
+        <!-- ISO 639-1 asosiy tillar -->
+        <option value="uz">Uzbek (uz)</option>
+        <option value="en">English (en)</option>
+        <option value="ru">Russian (ru)</option>
+        <option value="es">Spanish (es)</option>
+        <option value="fr">French (fr)</option>
+        <option value="de">German (de)</option>
+        <option value="it">Italian (it)</option>
+        <option value="tr">Turkish (tr)</option>
+        <option value="kk">Kazakh (kk)</option>
+        <option value="ky">Kyrgyz (ky)</option>
+        <option value="tg">Tajik (tg)</option>
+        <option value="ar">Arabic (ar)</option>
+        <option value="fa">Persian (fa)</option>
+        <option value="hi">Hindi (hi)</option>
+        <option value="zh">Chinese (zh)</option>
+        <option value="ja">Japanese (ja)</option>
+        <option value="ko">Korean (ko)</option>
+      </select>
+
+      <button id="swapBtn" class="p-2 rounded bg-gray-700 hover:bg-gray-600" title="Almashtirish">
+        🔁
+      </button>
+
+      <label class="sr-only" for="toLang">Maqsad til</label>
+      <select id="toLang" class="flex-1 p-2 rounded bg-gray-700 outline-none">
+        <option value="en">English (en)</option>
+        <option value="uz" selected>Uzbek (uz)</option>
+        <option value="ru">Russian (ru)</option>
+        <option value="es">Spanish (es)</option>
+        <option value="fr">French (fr)</option>
+        <option value="de">German (de)</option>
+        <option value="it">Italian (it)</option>
+        <option value="tr">Turkish (tr)</option>
+        <option value="kk">Kazakh (kk)</option>
+        <option value="ky">Kyrgyz (ky)</option>
+        <option value="tg">Tajik (tg)</option>
+        <option value="ar">Arabic (ar)</option>
+        <option value="fa">Persian (fa)</option>
+        <option value="hi">Hindi (hi)</option>
+        <option value="zh">Chinese (zh)</option>
+        <option value="ja">Japanese (ja)</option>
+        <option value="ko">Korean (ko)</option>
+      </select>
+    </div>
+
+    <!-- Input -->
+    <textarea id="inputText" rows="4" placeholder="Matn yozing..." class="w-full p-3 rounded bg-gray-700 text-white"></textarea>
+
+    <!-- Tugmalar qatori -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <button id="btnTranslate" class="col-span-2 sm:col-span-2 w-full bg-blue-600 hover:bg-blue-500 p-2 rounded font-semibold">Tarjima qilish</button>
+      <button id="btnSpeak" disabled class="w-full bg-emerald-600/60 hover:bg-emerald-600 disabled:opacity-50 p-2 rounded font-semibold">▶️ O'qish</button>
+      <button id="btnStop" disabled class="w-full bg-red-600/60 hover:bg-red-600 disabled:opacity-50 p-2 rounded font-semibold">⏹️ To'xtatish</button>
+    </div>
+
+    <!-- Voice tanlash (TTS) -->
+    <div class="bg-gray-700/60 p-3 rounded space-y-2">
+      <div class="flex items-center gap-2">
+        <label class="text-sm w-28">Ovoz:</label>
+        <select id="voiceSelect" class="flex-1 p-2 rounded bg-gray-800"></select>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 flex-1">
+          <label for="rate" class="text-sm w-28">Tezlik: <span id="rateVal">1.0</span></label>
+          <input id="rate" type="range" min="0.5" max="2" step="0.1" value="1" class="w-full">
+        </div>
+        <div class="flex items-center gap-2 flex-1">
+          <label for="pitch" class="text-sm w-28">Ovoz bal. <span id="pitchVal">1.0</span></label>
+          <input id="pitch" type="range" min="0" max="2" step="0.1" value="1" class="w-full">
+        </div>
+      </div>
+    </div>
+
+    <!-- Natija -->
+    <div>
+      <div id="outputText" class="mt-2 p-3 rounded bg-gray-700 min-h-[80px] whitespace-pre-wrap"></div>
+      <div class="flex gap-2 mt-2">
+        <button id="btnCopy" class="bg-gray-700 hover:bg-gray-600 p-2 rounded">📋 Nusxa olish</button>
+        <button id="btnClear" class="bg-gray-700 hover:bg-gray-600 p-2 rounded">🧹 Tozalash</button>
+      </div>
+      <p id="status" class="text-sm text-gray-400 mt-2"></p>
+    </div>
+
+    <p class="text-xs text-gray-400 text-center">Tarjima <a class="underline" href="https://mymemory.translated.net/" target="_blank" rel="noreferrer">MyMemory</a> API orqali.</p>
+  </div>
+
+  <script>
+    const inputText = document.getElementById("inputText");
+    const outputText = document.getElementById("outputText");
+    const btnTranslate = document.getElementById("btnTranslate");
+    const btnSpeak = document.getElementById("btnSpeak");
+    const btnStop = document.getElementById("btnStop");
+    const btnCopy = document.getElementById("btnCopy");
+    const btnClear = document.getElementById("btnClear");
+    const statusEl = document.getElementById("status");
+    const fromLang = document.getElementById("fromLang");
+    const toLang = document.getElementById("toLang");
+    const swapBtn = document.getElementById("swapBtn");
+
+    // TTS controls
+    const voiceSelect = document.getElementById('voiceSelect');
+    const rate = document.getElementById('rate');
+    const pitch = document.getElementById('pitch');
+    const rateVal = document.getElementById('rateVal');
+    const pitchVal = document.getElementById('pitchVal');
+
+    // Helper: show status
+    function setStatus(msg, type = 'info') {
+      const colors = { info: 'text-gray-300', ok: 'text-green-400', warn: 'text-yellow-400', err: 'text-red-400' };
+      statusEl.className = `text-sm ${colors[type] || colors.info} mt-2`;
+      statusEl.textContent = msg;
+    }
+
+    // ISO 639-1 talabiga mos validatsiya
+    function isIso639_1(code){
+      return /^[a-z]{2}(-[A-Z]{2})?$/.test(code);
+    }
+
+    // --- MyMemory API dan tarjima ---
+    async function translateText(text, from, to){
+      if (!isIso639_1(from) || !isIso639_1(to)) throw new Error('Noto\'g\'ri til kodi (ISO 639-1).');
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Tarmoq javobi muvaffaqiyatsiz.');
+      const data = await res.json();
+      if (data.responseStatus !== 200) {
+        const detail = data.responseDetails || 'Noma\'lum xatolik';
+        throw new Error(`API xatolik: ${detail}`);
+      }
+      return data.responseData.translatedText || '';
+    }
+
+    btnTranslate.addEventListener('click', async () => {
+      const text = inputText.value.trim();
+      if (!text) { setStatus('Matn yozing...', 'warn'); outputText.textContent=''; return; }
+      if (fromLang.value === toLang.value) {
+        setStatus('Manba va maqsad til bir xil. Iltimos almashtiring.', 'warn');
+        return;
+      }
+      setStatus('⏳ Tarjima qilinmoqda...');
+      outputText.textContent = '';
+      btnTranslate.disabled = true;
+      try {
+        const translated = await translateText(text, fromLang.value, toLang.value);
+        outputText.textContent = translated;
+        setStatus('✅ Tugadi', 'ok');
+        btnSpeak.disabled = translated.length === 0;
+        btnStop.disabled = translated.length === 0;
+      } catch(err){
+        console.error(err);
+        setStatus('❌ ' + err.message, 'err');
+      } finally {
+        btnTranslate.disabled = false;
+      }
+    });
+
+    // Nusxa olish & tozalash
+    btnCopy.addEventListener('click', async () => {
+      const txt = outputText.textContent.trim();
+      if (!txt) return;
+      try { await navigator.clipboard.writeText(txt); setStatus('📋 Nusxa olindi', 'ok'); } catch { setStatus('Clipboard ruxsati kerak', 'warn'); }
+    });
+
+    btnClear.addEventListener('click', () => {
+      inputText.value = '';
+      outputText.textContent = '';
+      setStatus('Tozalandi');
+      btnSpeak.disabled = true;
+      btnStop.disabled = true;
+    });
+
+    // Til almashtirish
+    swapBtn.addEventListener('click', () => {
+      const f = fromLang.value; fromLang.value = toLang.value; toLang.value = f;
+      // ovozlar ro'yxatini ham yangilab qo'yamiz
+      populateVoices();
+    });
+
+    // --- Web Speech API (Text-to-Speech) ---
+    let voices = [];
+    function loadVoices(){
+      voices = window.speechSynthesis.getVoices();
+    }
+
+    function populateVoices(){
+      loadVoices();
+      const target = toLang.value.toLowerCase();
+      const filtered = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(target));
+      const list = filtered.length ? filtered : voices; // agar maqsad tilida ovoz bo'lmasa — fallback
+
+      voiceSelect.innerHTML = '';
+      list.forEach((v, i) => {
+        const opt = document.createElement('option');
+        opt.value = v.name;
+        opt.textContent = `${v.name} — ${v.lang}`;
+        voiceSelect.appendChild(opt);
+      });
+
+      if (!list.length){
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Ovoz topilmadi (brauzer qo\'llab-quvvatlashi kerak)';
+        voiceSelect.appendChild(opt);
+      }
+    }
+
+    window.speechSynthesis.onvoiceschanged = () => {
+      populateVoices();
+    };
+
+    toLang.addEventListener('change', populateVoices);
+
+    rate.addEventListener('input', () => rateVal.textContent = rate.value);
+    pitch.addEventListener('input', () => pitchVal.textContent = pitch.value);
+
+    let currentUtterance = null;
+
+    function speak(text){
+      if (!('speechSynthesis' in window)){
+        setStatus('Brauzer TTS ni qo\'llab-quvvatlamaydi', 'warn');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = parseFloat(rate.value);
+      u.pitch = parseFloat(pitch.value);
+
+      const selectedName = voiceSelect.value;
+      const theVoice = voices.find(v => v.name === selectedName);
+      if (theVoice){
+        u.voice = theVoice;
+        u.lang = theVoice.lang;
+      } else {
+        u.lang = toLang.value; // kamida maqsad til kodi beriladi
+      }
+
+      u.onstart = () => setStatus('🔊 O\'qilmoqda...');
+      u.onend = () => setStatus('✔️ O\'qish tugadi', 'ok');
+      u.onerror = () => setStatus('TTS xatolik yuz berdi', 'err');
+
+      currentUtterance = u;
+      window.speechSynthesis.speak(u);
+    }
+
+    btnSpeak.addEventListener('click', () => {
+      const txt = (outputText.textContent || '').trim();
+      if (txt) speak(txt);
+    });
+
+    btnStop.addEventListener('click', () => {
+      if ('speechSynthesis' in window){ window.speechSynthesis.cancel(); setStatus('⏹️ To\'xtatildi'); }
+    });
+
+    // Klaviatura qisqa yo'li: Ctrl+Enter tarjima, Ctrl+Shift+S ovoz
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'Enter'){ btnTranslate.click(); }
+      if (e.ctrlKey && e.shiftKey && (e.key.toLowerCase() === 's')){ btnSpeak.click(); }
+    });
+
+    // Dastlabki yuklanishda ovozlar
+    populateVoices();
+  </script>
+</body>
+</html>
